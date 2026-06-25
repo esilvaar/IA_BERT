@@ -395,17 +395,58 @@ def extraer_nombre_app(entrada: str) -> str | None:
 # ==============================================================================
 
 def accion_directorio(entrada: str) -> str:
-    match = re.search(
-        r'(?:llamada?|nombre[d]?|con nombre|de)\s+["\']?([a-zA-Z0-9_\-áéíóúñ ]+)["\']?',
-        entrada, re.IGNORECASE
-    )
-    nombre_carpeta = match.group(1).strip().replace(" ", "_") if match else "AgenteCarpeta_AutoAtencion"
+    entrada_lower = entrada.lower()
+    
+    # 1. Determinar directorio base (ubicación)
+    home = os.path.expanduser("~")
+    base = None
+    
+    if "descarga" in entrada_lower or "download" in entrada_lower:
+        base = os.path.join(home, "Descargas") if os.path.isdir(os.path.join(home, "Descargas")) else os.path.join(home, "Downloads")
+    elif "documento" in entrada_lower or "document" in entrada_lower:
+        base = os.path.join(home, "Documentos") if os.path.isdir(os.path.join(home, "Documentos")) else os.path.join(home, "Documents")
+    elif "imagen" in entrada_lower or "picture" in entrada_lower:
+        base = os.path.join(home, "Imágenes") if os.path.isdir(os.path.join(home, "Imágenes")) else os.path.join(home, "Pictures")
+    elif "musica" in entrada_lower or "music" in entrada_lower:
+        base = os.path.join(home, "Música") if os.path.isdir(os.path.join(home, "Música")) else os.path.join(home, "Music")
+    elif "video" in entrada_lower or "movie" in entrada_lower:
+        base = os.path.join(home, "Vídeos") if os.path.isdir(os.path.join(home, "Vídeos")) else os.path.join(home, "Videos")
+    elif "escritorio" in entrada_lower or "desktop" in entrada_lower:
+        base = os.path.join(home, "Escritorio") if os.path.isdir(os.path.join(home, "Escritorio")) else os.path.join(home, "Desktop")
+        
+    # Fallback si no se detecta ubicación o no existe el directorio
+    if not base or not os.path.isdir(base):
+        desktop = os.path.join(home, "Escritorio")
+        base = desktop if os.path.isdir(desktop) else os.path.join(home, "Desktop")
+        if not os.path.isdir(base):
+            base = home
 
-    if _es_windows() or _es_mac():
-        base = os.path.join(os.path.expanduser("~"), "Desktop")
+    # 2. Determinar nombre de la carpeta sin interferir con la ubicación
+    frase_sin_ubicacion = entrada
+    for palabra_loc in ["descargas", "downloads", "descarga", "download", 
+                        "documentos", "documents", "documento", "document",
+                        "imágenes", "pictures", "imagenes", "imagen", "picture",
+                        "música", "music", "musica",
+                        "vídeos", "videos", "video",
+                        "escritorio", "desktop"]:
+        frase_sin_ubicacion = re.sub(r'\b(en|el|la|los|las|de|para)?\s*' + palabra_loc + r'\b', '', frase_sin_ubicacion, flags=re.IGNORECASE)
+
+    match = re.search(
+        r'(?:llamad[oa]|nombred?|con nombre|de)\s+["\']?([a-zA-Z0-9_\-áéíóúñ ]+)["\']?',
+        frase_sin_ubicacion, re.IGNORECASE
+    )
+    
+    if match:
+        nombre_carpeta = match.group(1).strip().replace(" ", "_")
     else:
-        desktop_linux = os.path.join(os.path.expanduser("~"), "Escritorio")
-        base = desktop_linux if os.path.isdir(desktop_linux) else os.path.expanduser("~")
+        tokens = frase_sin_ubicacion.split()
+        verbos = {
+            "crea", "crear", "haz", "hacer", "genera", "generar", "un", "una",
+            "nuevo", "nueva", "carpeta", "directorio", "folder", "por", "favor",
+            "necesito", "quiero", "deseo", "llamado", "llamada"
+        }
+        candidatos = [t for t in tokens if t.lower() not in verbos and len(t) > 2]
+        nombre_carpeta = candidatos[0].strip().replace(" ", "_") if candidatos else "AgenteCarpeta_AutoAtencion"
 
     ruta = os.path.join(base, nombre_carpeta)
     os.makedirs(ruta, exist_ok=True)
@@ -481,7 +522,8 @@ def accion_abrir_app(entrada: str) -> str:
         verbos = {
             "abre", "abrir", "inicia", "iniciar", "ejecuta", "lanza", "pon",
             "quiero", "necesito", "la", "el", "un", "una", "por", "favor",
-            "app", "aplicacion", "aplicacion", "programa", "software"
+            "app", "aplicacion", "programa", "software",
+            "hola", "buenos", "dias", "buenas", "tardes", "noches", "saludos", "hey", "ey"
         }
         candidatos_nombre = [t for t in tokens if t not in verbos and len(t) > 2]
         nombre_app = candidatos_nombre[0] if candidatos_nombre else None
@@ -628,6 +670,9 @@ DATASET_ENTRENAMIENTO = [
     ("pon una carpeta en el escritorio", 0),
     ("crea directorio de trabajo", 0),
     ("haz una carpeta de fotos", 0),
+    ("no quiero abrir spotify, crea una carpeta", 0),
+    ("no abras la terminal, haz un nuevo directorio", 0),
+    ("olvida el navegador, crea una carpeta", 0),
     # NAVEGADOR (1)
     ("abre el navegador web", 1),
     ("navegar a www.google.com", 1),
@@ -654,6 +699,12 @@ DATASET_ENTRENAMIENTO = [
     ("busca en la web las ultimas noticias", 1),
     ("abre el explorador de internet", 1),
     ("ingresa a la web de mi correo", 1),
+    ("no quiero crear un directorio, abre youtube", 1),
+    ("no necesito un nuevo folder, entra a google", 1),
+    ("no tengo un nuevo directorio, quiero buscar youtube", 1),
+    ("olvida la carpeta, abre brave", 1),
+    ("no me abras la terminal, abre chrome", 1),
+    ("no abras discord, abre youtube", 1),
     # TERMINAL (2)
     ("abre la consola", 2),
     ("inicia la terminal", 2),
@@ -677,6 +728,10 @@ DATASET_ENTRENAMIENTO = [
     ("inicia alacritty", 2),
     ("necesito konsole", 2),
     ("lanza la terminal de kde", 2),
+    ("no abras el navegador, abre la terminal", 2),
+    ("no abras dolphin, inicia konsole", 2),
+    ("no quiero spotify, abre una consola", 2),
+    ("olvida el navegador, abre la terminal", 2),
     # ABRIR_APP (3)
     ("abre spotify", 3),
     ("pon musica en spotify", 3),
@@ -720,6 +775,10 @@ DATASET_ENTRENAMIENTO = [
     ("abre el monitor del sistema", 3),
     ("inicia elisa para musica", 3),
     ("necesito kate editor", 3),
+    ("no me abras la consola, abre spotify", 3),
+    ("no quiero crear una carpeta, abre vscode", 3),
+    ("no abras la terminal, abre discord", 3),
+    ("olvida el navegador, inicia vlc", 3),
     # SALUDO (4)
     ("hola que tal", 4),
     ("buenos dias", 4),
@@ -744,46 +803,6 @@ DATASET_ENTRENAMIENTO = [
 ]
 
 
-# ==============================================================================
-# 7. KEYWORDS PARA ENSEMBLE
-# ==============================================================================
-KEYWORDS_ACCION = {
-    "DIRECTORIO": {
-        "carpeta", "directorio", "folder", "crea", "nuevo", "nueva", "crear",
-        "organiza", "respaldo", "escritorio",
-    },
-    "NAVEGADOR": {
-        "navega", "navegar", "busca", "buscame",
-        "visita", "ve", "entra", "ingresa",
-        "web", "internet", "pagina", "pagina", "sitio", "browser",
-        "www", "http", "https", "url", "link",
-        "google", "bing", "duckduckgo", "wikipedia", "reddit", "youtube",
-        "netflix", "twitch", "instagram", "twitter", "facebook", "tiktok",
-        "linkedin", "github", "gitlab", "stackoverflow",
-        "chatgpt", "openai", "claude", "gemini", "perplexity", "huggingface",
-        "amazon", "ebay", "mercadolibre", "paypal", "coursera", "udemy",
-    },
-    "TERMINAL": {
-        "terminal", "consola", "cmd", "bash", "shell", "powershell", "xterm",
-        "comandos", "comando", "linea", "prompt", "cli",
-        "gnome-terminal", "konsole", "zsh", "kitty", "alacritty",
-    },
-    "ABRIR_APP": {
-        "spotify", "vlc", "rhythmbox", "audacious", "elisa",
-        "musica", "audio", "reproductor",
-        "discord", "slack", "telegram", "whatsapp", "zoom", "teams",
-        "vscode", "code", "sublime", "vim", "nvim", "ide", "programar",
-        "postman", "docker", "virtualbox",
-        "excel", "word", "powerpoint", "libreoffice", "writer",
-        "calculadora", "calculator", "paint", "gimp", "krita",
-        "dolphin", "nautilus", "thunar", "taskmanager",
-        "configuracion", "ajustes",
-        "chrome", "firefox", "edge", "brave", "vivaldi",
-        "obsidian", "notion", "aplicacion", "app",
-        "programa", "software", "inicia", "lanza",
-    },
-}
-
 PREFIJOS_SALUDO = (
     "hola,", "hola", "buenos dias,", "buenos dias", "buenas tardes,",
     "buenas noches,", "oye,", "oye", "hey,", "hey", "buenas,", "ey,",
@@ -791,27 +810,17 @@ PREFIJOS_SALUDO = (
 )
 
 
-def detectar_categoria_por_keywords(frase: str) -> str | None:
-    frase_n = re.sub(r"[,\.\!\?]", "", frase.lower())
-    tokens = set(frase_n.split())
-
-    conteo: dict[str, int] = {}
-    for categoria, keywords in KEYWORDS_ACCION.items():
-        hits = tokens & keywords
-        if hits:
-            conteo[categoria] = len(hits)
-
-    if not conteo:
-        return None
-
-    return max(conteo, key=lambda k: conteo[k])
-
-
 def limpiar_prefijo_saludo(frase: str) -> str:
-    frase_lower = frase.lower()
-    for prefijo in sorted(PREFIJOS_SALUDO, key=len, reverse=True):
-        if frase_lower.startswith(prefijo):
-            return frase[len(prefijo):].strip(" ,")
+    while True:
+        frase_lower = frase.lower()
+        cambiado = False
+        for prefijo in sorted(PREFIJOS_SALUDO, key=len, reverse=True):
+            if frase_lower.startswith(prefijo):
+                frase = frase[len(prefijo):].strip(" ,")
+                cambiado = True
+                break
+        if not cambiado:
+            break
     return frase
 
 
@@ -1179,46 +1188,9 @@ class AgenteBERTGUI:
 
             try:
 
-                cat_keyword = detectar_categoria_por_keywords(
+                categoria_predicha, nivel_confianza, frase_limpia, ranking = inferir(
                     frase_usuario
                 )
-
-                categoria_bert, nivel_confianza, frase_limpia, ranking = inferir(
-                    frase_usuario
-                )
-
-                # Umbral para confiar en la predicción de BERT
-                UMBRAL_BERT_ALTO = 80.0
-
-                if cat_keyword and (nivel_confianza < UMBRAL_BERT_ALTO or categoria_bert == cat_keyword):
-                    categoria_predicha = cat_keyword
-                    if categoria_bert != cat_keyword:
-                        enc = tokenizador(
-                            frase_limpia,
-                            padding=True,
-                            truncation=True,
-                            max_length=64,
-                            return_tensors="pt"
-                        )
-                        enc = {
-                            k: v.to(DEVICE)
-                            for k, v in enc.items()
-                        }
-                        with torch.no_grad():
-                            probs = torch.nn.functional.softmax(
-                                modelo(**enc).logits,
-                                dim=-1
-                            )[0]
-                        idx = CATEGORIAS.index(cat_keyword)
-                        nivel_confianza = (
-                            probs[idx].item() * 100
-                        )
-                        nivel_confianza = max(
-                            nivel_confianza,
-                            50.0
-                        )
-                else:
-                    categoria_predicha = categoria_bert
 
                 # ==================================================
                 # MOSTRAR INFERENCIA COMPLETA
@@ -1250,13 +1222,8 @@ class AgenteBERTGUI:
                 self.escribir_chat("")
 
                 self.escribir_chat(
-                    f"BERT           : {categoria_bert}"
+                    f"BERT           : {categoria_predicha}"
                 )
-
-                if cat_keyword:
-                    self.escribir_chat(
-                        f"Keywords       : {cat_keyword}"
-                    )
 
                 self.escribir_chat(
                     f"Categoria final: {categoria_predicha}"
@@ -1301,7 +1268,7 @@ class AgenteBERTGUI:
 
                     resultado = ACTION_HANDLER[
                         categoria_predicha
-                    ](frase_usuario)
+                    ](frase_limpia)
 
                     self.escribir_chat(
                         f"[OK] {resultado}"
