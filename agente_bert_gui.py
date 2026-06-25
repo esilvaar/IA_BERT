@@ -849,18 +849,18 @@ class AgenteBERTGUI:
         self.escribir_chat("")
         
     def escribir_chat(self, texto):
-        """Escribe texto en el área de chat de forma segura (sin Unicode)."""
-        try:
-            self.chat.config(state="normal")
-            # Convertir a ASCII para evitar problemas de codificación
-            texto_ascii = texto.encode('ascii', 'replace').decode('ascii')
-            self.chat.insert(tk.END, texto_ascii + "\n")
-            self.chat.config(state="disabled")
-            self.chat.see(tk.END)
-        except Exception as e:
-            self.chat.config(state="normal")
-            self.chat.insert(tk.END, f"[ERROR] {str(e)}\n")
-            self.chat.config(state="disabled")
+        """Escribe texto en el área de chat de forma segura, garantizando el orden."""
+        def _actualizar_gui(mensaje):
+            try:
+                self.chat.config(state="normal")
+                self.chat.insert(tk.END, mensaje + "\n")
+                self.chat.config(state="disabled")
+                self.chat.see(tk.END) # Auto-scroll hacia abajo
+            except Exception as e:
+                print(f"Error interno GUI: {e}")
+        
+        # Enviar el comando a la cola principal de Tkinter pasando el parámetro de forma segura
+        self.root.after(0, _actualizar_gui, str(texto))
     
     def limpiar_chat(self):
         """Limpia el área de chat."""
@@ -963,8 +963,12 @@ class AgenteBERTGUI:
         except Exception as e:
             self.escribir_chat(f"[ERROR] {str(e)}")
         finally:
-            self.escuchando = False
-            self.btn_voz.config(state="normal", bg="#27ae60")
+            # Restaurar el botón de forma segura en el hilo principal
+            def _restaurar_boton():
+                self.escuchando = False
+                self.btn_voz.config(state="normal", bg="#27ae60")
+            
+            self.root.after(0, _restaurar_boton)
 
 
 if __name__ == "__main__":
