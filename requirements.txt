@@ -3,7 +3,7 @@
 
 # Speech Recognition (reconocimiento de voz)
 SpeechRecognition==3.10.1
-pyaudio==0.2.13
+pyaudio==0.2.13; python_version < "3.14"
 
 # Text-to-Speech (síntesis de voz)
 pyttsx3==2.90

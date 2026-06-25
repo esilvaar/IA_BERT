@@ -2,9 +2,11 @@
 
 Asistente inteligente para automatizar tareas del SO con reconocimiento de voz y clasificación BERT.
 
+El instalador busca automaticamente una version compatible de Python (3.10 a 3.13) y la usa para crear el entorno virtual aunque el Python por defecto del sistema sea otra version. En Linux/macOS, si no hay ninguna instalada, intenta usar `pyenv` para instalar Python 3.13.0 y continuar.
+
 ## 📋 Requisitos Previos
 
-- **Python 3.10+** ([Descargar](https://www.python.org/downloads/))
+- **Python 3.10 a 3.13** ([Descargar](https://www.python.org/downloads/))
 - **pip** (gestor de paquetes Python)
 - **Micrófono** (para entrada de voz)
 
@@ -23,6 +25,9 @@ Asistente inteligente para automatizar tareas del SO con reconocimiento de voz y
 ```powershell
 # 1. Crear entorno virtual
 python -m venv venv
+
+# Si quieres fijar una version concreta, usa el ejecutable completo:
+# py -3.13 -m venv venv
 
 # 2. Activar entorno
 .\venv\Scripts\activate.bat
@@ -43,11 +48,16 @@ chmod +x instalar.sh
 ./instalar.sh
 ```
 
+Si tu sistema no tiene Python 3.10 a 3.13, el instalador intentará usar `pyenv` para descargar una versión compatible. Si `pyenv` no está instalado, verás instrucciones para instalarlo.
+
 ### Opción 2: Manual
 
 ```bash
 # 1. Crear entorno virtual
 python3 -m venv venv
+
+# Si quieres fijar una version concreta, usa el ejecutable completo:
+# python3.13 -m venv venv
 
 # 2. Activar entorno
 source venv/bin/activate
@@ -67,6 +77,9 @@ python agente_bert_gui.py
 | `transformers` | 4.35.2 | Modelos BERT y NLP |
 | `SpeechRecognition` | 3.10.1 | Reconocimiento de voz |
 | `pyttsx3` | 2.90 | Síntesis de voz |
+| `pyaudio` | 0.2.13 | Entrada de micrófono en Python compatibles |
+
+> Nota: este proyecto está validado para Python 3.10, 3.11, 3.12 y 3.13. Si usas otra versión, el instalador se detendrá antes de crear el entorno.
 
 ## 🎤 Primeros Pasos
 

@@ -25,7 +25,7 @@ setup(
     # Dependencias
     install_requires=[
         "SpeechRecognition==3.10.1",
-        "pyaudio==0.2.13",
+        "pyaudio==0.2.13; python_version < '3.14'",
         "pyttsx3==2.90",
         "torch==2.1.1",
         "transformers==4.35.2",
@@ -46,10 +46,11 @@ setup(
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
         "Operating System :: OS Independent",
     ],
     
-    python_requires=">=3.10",
+    python_requires=">=3.10,<3.14",
     keywords="bert nlp voice recognition automation os-automation spanish",
     
     # Entry point (opcional, si quieres comando global)

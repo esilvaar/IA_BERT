@@ -16,10 +16,10 @@ print("="*60 + "\n")
 # Verificar Python
 python_version = sys.version_info
 print(f"[1] Python: {python_version.major}.{python_version.minor}.{python_version.micro}")
-if python_version.major >= 3 and python_version.minor >= 10:
+if (python_version.major, python_version.minor, python_version.micro) == (3, 10, 20):
     print("    ✅ Versión compatible\n")
 else:
-    print("    ❌ Se requiere Python 3.10+\n")
+    print("    ❌ Se requiere exactamente Python 3.10.20\n")
     sys.exit(1)
 
 # Lista de dependencias a verificar

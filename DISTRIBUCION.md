@@ -85,7 +85,7 @@ pyttsx3             2.90       - Síntesis de voz
 numpy               1.24.3     - Computación científica
 scipy               1.11.4     - Funciones científicas
 tqdm                4.66.1     - Barras de progreso
-pyaudio             0.2.13     - Audio input/output
+pyaudio             0.2.13     - Audio input/output en Python compatibles
 ```
 
 ## ⚙️ Verificación Rápida
